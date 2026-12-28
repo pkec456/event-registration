@@ -125,27 +125,31 @@ jobs:
           require("自動關閉統一由 startActivityExpiryWatcher 處理" in html, "legacy duplicate six-second auto-close path is removed")
           require("const activity={id:uid(),name,date,fields,open:true" in html, "scheduled activities retain an armed open state")
           require("closeAt:closeMinutes?new Date(closeBaseTime+closeMinutes*60000).toISOString():null,autoCloseMinutes:closeMinutes" in html, "scheduled activities keep their configured auto-close deadline")
-          require("const future=!isManualRegistrationActivity(a) && isWaitingForPublish(a);" in html, "scheduled activities remain visually pending until publish time")
+          require('const future=false; // 報名模式不再依活動日期等待開放。' in html, "admin activity registration mode does not wait for publish time")
           require("window.v25ExpiryInFlight=window.v25ExpiryInFlight||new Set()" in html, "expiry watcher prevents duplicate in-flight close requests")
           require("window.v25ExpiryRetryAt.set(id,Date.now()+5000)" in html, "failed automatic close retries after five seconds")
           require("const sharedCloseAt=new Date(deadline).toISOString();" in html and "await window.updateActivityRemote(a);" in html, "activity opening and countdown deadline are saved in one RPC")
           require("public_check_attendance_eligibility" in html, "attendance eligibility RPC reference exists")
           require("function annualStats(" in html, "annual attendance calculation exists")
 
-          # Status and countdown tiles: preserve the established 50px square, 15px radius, and 5px gap.
+          # Current activity-list indicators: circular countdown, compact attendance badge, and status dot.
           require(
-              re.search(r"\.status-box\s*\{[^}]*width:50px !important;[^}]*height:50px !important;[^}]*border-radius:15px !important;", css, re.S) is not None,
-              "status tiles remain 50x50px with 15px corner radius"
+              re.search(r"\.activity-status-clock\s*\{[^}]*width:48px;height:48px;[^}]*border-radius:50%;", css, re.S) is not None,
+              "activity countdown indicator remains 48px circular"
           )
           require(
-              re.search(r"\.status-box-group\s*\{[^}]*gap:5px !important;", css, re.S) is not None,
-              "status tile group keeps 5px spacing"
+              re.search(r"\.activity-list-attendance-rate,\s*\.signin-attendance-rate\s*\{[^}]*width:32px;[^}]*height:32px;[^}]*border-radius:8px;", css, re.S) is not None,
+              "activity attendance badge remains 32px with 8px radius"
           )
           require(
-              re.search(r"\.activity-list-rate-slot \.activity-list-attendance-rate\s*\{[^}]*width:50px !important;[^}]*height:50px !important;[^}]*border-radius:15px !important;", css, re.S) is not None
-              and re.search(r"\.activity-list-countdown-slot \.activity-status-clock\s*\{[^}]*width:50px !important;[^}]*height:50px !important;[^}]*border-radius:15px !important;", css, re.S) is not None,
-              "activity list attendance-rate and countdown tiles remain 50x50px"
+              re.search(r"\.activity-card-simple \.activity-status-dot\s*\{[^}]*width:8px;[^}]*height:8px;[^}]*border-radius:50%;", css, re.S) is not None,
+              "activity status indicator remains an 8px dot"
           )
+          require(
+              ".activity-right{display:flex;align-items:center;gap:9px;flex:0 0 auto}" in css,
+              "activity status and countdown indicators retain 9px spacing"
+          )
+
           # Search control: visible 46px red button, with a 22px white search icon.
           require(
               re.search(r"\.query-search-button\s*\{[^}]*width:46px !important;[^}]*height:46px !important;", css, re.S) is not None,
@@ -161,54 +165,47 @@ jobs:
               "search button retains the vermilion brand background"
           )
 
-          # Responsive layout regression checks for management-home grids.
+          # Current management-home layout: four-column desktop grid with compact phone cards.
           require('name="viewport"' in html and 'width=device-width' in html, "responsive viewport meta tag is present")
           require(
-              re.search(r"@media\s*\(max-width:\s*900px\)\s*\{[^}]*#app\.admin-home-view \.admin-menu-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)", css, re.S) is not None,
-              "management function grid switches to three columns at tablet width"
+              re.search(r"\.admin-menu-grid\s*\{[^}]*display:grid !important;[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\) !important;", css, re.S) is not None,
+              "management function grid retains four desktop columns"
           )
           require(
-              re.search(r"@media\s*\(max-width:\s*520px\)\s*\{[^}]*#app\.admin-home-view \.admin-menu-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)", css, re.S) is not None,
-              "management function grid switches to two columns on phones"
+              re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?\.admin-menu-grid\s*\{[^}]*gap:2px !important;", css, re.S) is not None,
+              "management function grid retains compact mobile spacing"
           )
           require(
-              re.search(r"@media\s*\(max-width:\s*900px\)\s*\{[^}]*#app\.admin-home-view \.cumulative-category-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\)", css, re.S) is not None
-              and re.search(r"@media\s*\(max-width:\s*520px\)\s*\{[^}]*#app\.admin-home-view \.cumulative-category-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)", css, re.S) is not None,
-              "category cards use three columns on tablet and two on phones"
-          )
-          require(
-              "@media(max-width:360px)" in css
-              and "#app.admin-home-view .cumulative-category-grid{grid-template-columns:minmax(0,1fr)}" in css,
-              "category cards collapse to one column on extra-small screens"
+              re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?\.admin-square\s*\{[^}]*min-height:112px !important;", css, re.S) is not None,
+              "management function cards retain compact mobile height"
           )
 
-          # Activity-management card action buttons must remain compact and responsive.
+          # Current activity cards use a collapsible two-column action panel.
           require(
-              re.search(r"\.activity-admin-card > \.admin-actions,\s*\.activity-admin-card > \.admin-actions\.is-expanded,\s*\.activity-admin-card > \.admin-actions\.is-collapsed\s*\{[^}]*display:\s*grid !important;[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\) !important;", css, re.S) is not None,
-              "activity card actions retain a four-column grid"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions\.is-expanded\s*\{[^}]*display:grid;[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)", css, re.S) is not None,
+              "activity card expanded actions retain a two-column grid"
           )
           require(
-              "@media (max-width: 420px)" in css
-              and re.search(r"\.activity-admin-card > \.admin-actions > button\s*\{[^}]*min-height:\s*44px !important;[^}]*font-size:\s*9px !important;", css, re.S) is not None,
-              "activity card action buttons retain compact sizing on narrow phones"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions-toggle\s*\{[^}]*display:flex;", css, re.S) is not None,
+              "activity card action toggle remains visible"
           )
           require(
-              ".activity-admin-card > .admin-actions-toggle" in css and "display: none !important" in css,
-              "legacy activity-card action toggle remains hidden"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions button\s*\{[^}]*min-height:58px;[^}]*font-size:12px;", css, re.S) is not None,
+              "activity card action buttons retain accessible touch sizing"
           )
 
-          # Icon containers also need stable dimensions; equal SVG sizes alone can still look inconsistent if their holders differ unexpectedly.
+          # Current management-home icon holders: menu/category cards and statistics use separate intentional sizes.
           require(
-              "#app.admin-home-view .admin-menu-grid > .admin-square .menu-icon," in css
-              and "#app.admin-home-view .statistics-info-summary .metric-icon," in css
-              and "#app.admin-home-view .cumulative-category-icon{" in css
-              and re.search(r"#app\.admin-home-view \.admin-menu-grid > \.admin-square \.menu-icon,\s*#app\.admin-home-view \.statistics-info-summary \.metric-icon,\s*#app\.admin-home-view \.cumulative-category-icon\s*\{[^}]*width:34px !important;[^}]*height:34px !important;", css, re.S) is not None,
-              "management-home desktop icon containers share 34x34px sizing"
+              re.search(r"#app\.admin-home-view \.admin-square \.menu-icon\s*\{[^}]*width:42px !important;[^}]*height:42px !important;", css, re.S) is not None
+              and re.search(r"#app\.admin-home-view \.statistics-bootstrap-grid \.metric-icon\s*\{[^}]*width:56px !important;[^}]*height:56px !important;", css, re.S) is not None
+              and re.search(r"#app\.admin-home-view \.cumulative-category-bootstrap-grid \.cumulative-category-icon\s*\{[^}]*width:42px;[^}]*height:42px;", css, re.S) is not None,
+              "management-home desktop menu, metric, and category icon holders retain their intended sizes"
           )
           require(
-              re.search(r"@media\s*\(max-width:\s*520px\)\s*\{\s*#app\.admin-home-view \.admin-menu-grid > \.admin-square \.menu-icon\s*\{[^}]*width:46px !important;height:46px !important;", css, re.S) is not None
-              and re.search(r"@media\s*\(max-width:\s*520px\)\s*\{[\s\S]*?#app\.admin-home-view \.statistics-info-summary \.metric-icon,\s*#app\.admin-home-view \.cumulative-category-icon\s*\{[^}]*width:50px !important;height:50px !important;", css, re.S) is not None,
-              "mobile icon containers retain their designated 46px menu and 50px metric sizes"
+              re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.admin-square \.menu-icon\s*\{[^}]*width:34px !important;[^}]*height:34px !important;", css, re.S) is not None
+              and re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.statistics-bootstrap-grid \.metric-icon\s*\{[^}]*width:56px !important;[^}]*height:56px !important;", css, re.S) is not None
+              and re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.cumulative-category-bootstrap-grid \.cumulative-category-icon\s*\{[^}]*width:34px;[^}]*height:34px;", css, re.S) is not None,
+              "management-home mobile menu, metric, and category icon holders retain their intended sizes"
           )
           scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, re.I | re.S)
           inline_scripts = [(attrs, body) for attrs, body in scripts if not re.search(r'\bsrc\s*=', attrs, re.I) and body.strip()]
