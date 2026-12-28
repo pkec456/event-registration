@@ -6078,7 +6078,7 @@ function renderAdmin(el){
       if(rr!==null&&pr!==null&&rr<pr-0.1)return 'down';
       return '';
     };
-    const championRate=rows.length?Math.max(...rows.map(r=>Number(r.rate)||0)):-1;
+    const championRate=reportRows.length?Math.max(...reportRows.map(r=>Number(r.rate)||0)):-1;
     const ring=(r)=>{
       const rate=Math.max(0,Math.min(100,Number(r.rate)||0));
       const tone=getAttendanceTone(rate);
@@ -6092,7 +6092,7 @@ function renderAdmin(el){
         <div class="rate-detail">${r.attended} / ${r.total} 場</div>
       </button>`;
     };
-    content=`<h1 class="page-title">年度出席率</h1><p class="page-subtitle">${reportYear} 年共 ${reportYearActs.length} 場活動，歷史資料完整保留。</p><div class="form-block" style="margin-bottom:12px"><label class="field-label" for="attendance-year-select">查詢年度</label><select id="attendance-year-select">${yearOptions}</select></div>${reportRows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 ${reportYear} 年出席率 CSV</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${reportRows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`<div class="block"><div class="empty">${reportYear} 年還沒有任何報名紀錄</div></div>`}`;
+    content=`<h1 class="page-title">年度出席率</h1><p class="page-subtitle">${reportYear} 年共 ${reportYearActs.length} 場活動，歷史資料完整保留。</p><div class="form-block" style="margin-bottom:12px"><label class="field-label" for="attendance-year-select">查詢年度</label><select id="attendance-year-select">${yearOptions}</select></div>${reportRows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 ${reportYear} 年出席率 CSV</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${reportRows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`:`<div class="block"><div class="empty">${reportYear} 年還沒有任何報名紀錄</div></div>`}`;
   }
   if(adminPage==="attendance-person"){
     const name=String(window.__adminAttendancePersonName||"");
