@@ -4858,6 +4858,7 @@ function recentOrOpenActivities(){
     });
 }
 
+// 同一份報名資料依指定年度計算；未指定時維持隊員端與首頁原有的當年度統計。
 function annualStats(name, year = new Date().getFullYear()){
   const k = keyOf(name);
   const acts = activitiesThisYear(year);
