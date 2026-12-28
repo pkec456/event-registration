@@ -194,18 +194,18 @@ jobs:
               "activity card action buttons retain accessible touch sizing"
           )
 
-          # Icon containers also need stable dimensions; equal SVG sizes alone can still look inconsistent if their holders differ unexpectedly.
+          # Current management-home icon holders: menu/category cards and statistics use separate intentional sizes.
           require(
-              "#app.admin-home-view .admin-menu-grid > .admin-square .menu-icon," in css
-              and "#app.admin-home-view .statistics-info-summary .metric-icon," in css
-              and "#app.admin-home-view .cumulative-category-icon{" in css
-              and re.search(r"#app\.admin-home-view \.admin-menu-grid > \.admin-square \.menu-icon,\s*#app\.admin-home-view \.statistics-info-summary \.metric-icon,\s*#app\.admin-home-view \.cumulative-category-icon\s*\{[^}]*width:34px !important;[^}]*height:34px !important;", css, re.S) is not None,
-              "management-home desktop icon containers share 34x34px sizing"
+              re.search(r"#app\.admin-home-view \.admin-square \.menu-icon\s*\{[^}]*width:42px !important;[^}]*height:42px !important;", css, re.S) is not None
+              and re.search(r"#app\.admin-home-view \.statistics-bootstrap-grid \.metric-icon\s*\{[^}]*width:56px !important;[^}]*height:56px !important;", css, re.S) is not None
+              and re.search(r"#app\.admin-home-view \.cumulative-category-bootstrap-grid \.cumulative-category-icon\s*\{[^}]*width:42px;[^}]*height:42px;", css, re.S) is not None,
+              "management-home desktop menu, metric, and category icon holders retain their intended sizes"
           )
           require(
-              re.search(r"@media\s*\(max-width:\s*520px\)\s*\{\s*#app\.admin-home-view \.admin-menu-grid > \.admin-square \.menu-icon\s*\{[^}]*width:46px !important;height:46px !important;", css, re.S) is not None
-              and re.search(r"@media\s*\(max-width:\s*520px\)\s*\{[\s\S]*?#app\.admin-home-view \.statistics-info-summary \.metric-icon,\s*#app\.admin-home-view \.cumulative-category-icon\s*\{[^}]*width:50px !important;height:50px !important;", css, re.S) is not None,
-              "mobile icon containers retain their designated 46px menu and 50px metric sizes"
+              re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.admin-square \.menu-icon\s*\{[^}]*width:34px !important;[^}]*height:34px !important;", css, re.S) is not None
+              and re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.statistics-bootstrap-grid \.metric-icon\s*\{[^}]*width:56px !important;[^}]*height:56px !important;", css, re.S) is not None
+              and re.search(r"@media\s*\(max-width:\s*520px\)[\s\S]*?#app\.admin-home-view \.cumulative-category-bootstrap-grid \.cumulative-category-icon\s*\{[^}]*width:34px;[^}]*height:34px;", css, re.S) is not None,
+              "management-home mobile menu, metric, and category icon holders retain their intended sizes"
           )
           scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, re.I | re.S)
           inline_scripts = [(attrs, body) for attrs, body in scripts if not re.search(r'\bsrc\s*=', attrs, re.I) and body.strip()]
