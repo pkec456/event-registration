@@ -7,7 +7,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>台中浩天宮四紅哨角隊 活動報名簿｜V2.6.2</title>
+<title>台中浩天宮四紅哨角隊 活動報名簿｜V2.7</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <style>/*
  * ============================================================
@@ -4187,6 +4187,7 @@ async function checkAdminSession(){
 
 const STORAGE_KEY = "event-registration-data";
 let state = { activities: [], registrations: {}, adminPin: null };
+let adminAttendanceYear = new Date().getFullYear(); // 管理端年度報表選擇；不影響隊員端當年度查詢
 let activeTab = "register";
 let memberHome = true; // 隊員入口首頁；進入既有功能頁後關閉
 let queryResultVisible = false;
@@ -4795,8 +4796,8 @@ function allKnownNames(){
   return Array.from(set).sort((a,b)=> a.localeCompare(b,'zh-Hant'));
 }
 
-function activitiesThisYear(){
-  const y = new Date().getFullYear();
+function activitiesThisYear(year = new Date().getFullYear()){
+  const y = Number(year);
   const now = Date.now();
 
   // 出席率只計算未隱藏的活動；一般活動須已關閉且已發佈。
@@ -4862,9 +4863,9 @@ function recentOrOpenActivities(){
     });
 }
 
-function annualStats(name){
+function annualStats(name, year = new Date().getFullYear()){
   const k = keyOf(name);
-  const acts = activitiesThisYear();
+  const acts = activitiesThisYear(year);
   let attended = 0;
   const detail = acts.map(a=>{
     const present = regsOf(a.id).some(r => keyOf(r.name) === k);
@@ -6052,15 +6053,21 @@ function renderAdmin(el){
   }
 
   if(adminPage==="attendance"){
+    const reportYear=Number(adminAttendanceYear)||new Date().getFullYear();
+    const reportYearActs=activitiesThisYear(reportYear);
+    const reportRows=names.map(n=>({name:n,...annualStats(n,reportYear)})).sort((a,b)=>b.rate-a.rate||a.name.localeCompare(b.name,"zh-Hant"));
+    const reportYears=[...new Set([new Date().getFullYear(),...state.activities.map(a=>Number(activityDateKey(a.date).slice(0,4))).filter(y=>Number.isInteger(y)&&y>=2000)])].sort((a,b)=>b-a);
+    const yearOptions=reportYears.map(y=>"<option value=\""+y+"\" "+(y===reportYear?"selected":"")+">"+y+" 年</option>").join("");
     const now=new Date();
     const month=now.getMonth();
     const recentStart=new Date(now.getFullYear(),Math.max(0,month-2),1);
     const previousStart=new Date(now.getFullYear(),Math.max(0,month-5),1);
     const previousEnd=new Date(recentStart.getTime()-1);
     const trendFor=(name)=>{
+      if(reportYear!==new Date().getFullYear())return "";
       const k=keyOf(name);
-      const recentActs=yearActs.filter(a=>{const d=new Date(a.date);return d>=recentStart;});
-      const prevActs=yearActs.filter(a=>{const d=new Date(a.date);return d>=previousStart&&d<=previousEnd;});
+      const recentActs=reportYearActs.filter(a=>{const d=new Date(a.date);return d>=recentStart;});
+      const prevActs=reportYearActs.filter(a=>{const d=new Date(a.date);return d>=previousStart&&d<=previousEnd;});
       const rateOf=(arr)=>{
         if(!arr.length)return null;
         const attended=arr.filter(a=>regsOf(a.id).some(r=>keyOf(r.name)===k)).length;
@@ -6085,17 +6092,17 @@ function renderAdmin(el){
         <div class="rate-detail">${r.attended} / ${r.total} 場</div>
       </button>`;
     };
-    content=`<h1 class="page-title">出席率</h1><p class="page-subtitle">今年共 ${yearActs.length} 場活動。</p>${rows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 Excel（CSV）</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${rows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`:`<div class="block"><div class="empty">還沒有任何報名紀錄</div></div>`}`;
+    content=`<h1 class="page-title">年度出席率</h1><p class="page-subtitle">${reportYear} 年共 ${reportYearActs.length} 場活動，歷史資料完整保留。</p><div class="form-block" style="margin-bottom:12px"><label class="field-label" for="attendance-year-select">查詢年度</label><select id="attendance-year-select">${yearOptions}</select></div>${reportRows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 ${reportYear} 年出席率 CSV</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${reportRows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`<div class="block"><div class="empty">${reportYear} 年還沒有任何報名紀錄</div></div>`}`;
   }
   if(adminPage==="attendance-person"){
     const name=String(window.__adminAttendancePersonName||"");
-    const personStats=annualStats(name);
+    const personStats=annualStats(name,adminAttendanceYear);
     const rate=Math.max(0,Math.min(100,Number(personStats.rate)||0));
     const attended=Math.max(0,Number(personStats.attended)||0);
     const total=Math.max(0,Number(personStats.total)||0);
     const tone=getAttendanceTone(rate);
     const attendancePercent=total>0?Math.max(0,Math.min(100,(attended/total)*100)):0;
-    content=`<div class="query-person"><div class="query-person-icon"><i data-lucide="user-round"></i></div><div><div class="result-name">${escapeHtml(name)}</div><div class="result-year"><i data-lucide="calendar-days"></i> ${new Date().getFullYear()} 年</div></div></div>
+    content=`<div class="query-person"><div class="query-person-icon"><i data-lucide="user-round"></i></div><div><div class="result-name">${escapeHtml(name)}</div><div class="result-year"><i data-lucide="calendar-days"></i> ${adminAttendanceYear} 年</div></div></div>
       <div class="row row-cols-1 row-cols-sm-2 g-2 mb-3 query-metrics-bootstrap">
         <div class="col"><div class="query-metric-card attendance-metric ${tone.name} h-100"><div class="metric-card-title"><i data-lucide="chart-no-axes-combined"></i>出席率</div><div class="donut" style="--value:${rate}%;--donut-color:${tone.color}"><div class="donut-center"><strong>${rate}<small>%</small></strong><span>出席率</span></div></div><div class="metric-badge" style="--badge-color:${tone.color}">${tone.label}</div></div></div>
         <div class="col"><div class="query-metric-card attendance-metric signins h-100"><div class="metric-card-title"><i data-lucide="calendar-check-2"></i>已報名場次</div><div class="donut" style="--value:${attendancePercent}%;--donut-color:var(--success)"><div class="donut-center"><strong>${attended}</strong><span>/ ${total} 場</span></div></div><div class="metric-badge signins-badge">已報名 ${attended} 場</div></div></div>
@@ -6111,7 +6118,11 @@ function renderAdmin(el){
   el.innerHTML=`${content}`;
   // 年度出席率前三名改為同時列出，移除輪播計時器，避免重繪／動畫狀態造成名單漏顯。
   if(window.__topAttendanceCarouselTimer){clearInterval(window.__topAttendanceCarouselTimer);window.__topAttendanceCarouselTimer=null;}
-  if(adminPage==="attendance")el.querySelectorAll("[data-attendance-person]").forEach(card=>{card.onclick=()=>{window.__adminAttendancePersonName=card.getAttribute("data-attendance-person")||"";adminPage="attendance-person";render();};});
+  if(adminPage==="attendance"){
+    const yearSelect=document.getElementById("attendance-year-select");
+    if(yearSelect)yearSelect.onchange=()=>{adminAttendanceYear=Number(yearSelect.value)||new Date().getFullYear();renderAdmin(el);};
+    el.querySelectorAll("[data-attendance-person]").forEach(card=>{card.onclick=()=>{window.__adminAttendancePersonName=card.getAttribute("data-attendance-person")||"";adminPage="attendance-person";render();};});
+  }
   const adminBack=document.getElementById("admin-back-home");if(adminBack)adminBack.onclick=()=>{activeTab="register";openEventId=null;adminPage="home";render();};
   const adminLogoutBtn=document.getElementById("admin-logout");if(adminLogoutBtn)adminLogoutBtn.onclick=async()=>{await adminLogout();adminPage="home";showToast("已登出管理者");render();};
   const lock=document.getElementById("lock-btn");if(lock)lock.onclick=async()=>{await adminLogout();adminPage="home";showToast("已登出管理者");render();};
@@ -6190,7 +6201,7 @@ function renderAdmin(el){
     if(categoryFilter)categoryFilter.onchange=()=>{activityManagementCategory=categoryFilter.value;renderAdmin(el);};
     el.querySelectorAll("[data-activity-filter-status]").forEach(btn=>btn.onclick=()=>{activityManagementStatus=btn.dataset.activityFilterStatus;renderAdmin(el);});
     setupActivityManagementPage(el);
-  }if(adminPage==="manual-register")setupManualRegistrationPage(el);if(adminPage==="attendance"){const b=document.getElementById("export-csv-btn");if(b)b.onclick=()=>{exportAnnualCSV(rows,new Date().getFullYear());showToast("已匯出 CSV 檔案");};}
+  }if(adminPage==="manual-register")setupManualRegistrationPage(el);if(adminPage==="attendance"){const b=document.getElementById("export-csv-btn");if(b)b.onclick=()=>{const exportRows=names.map(n=>({name:n,...annualStats(n,adminAttendanceYear)})).sort((a,b)=>b.rate-a.rate||a.name.localeCompare(b.name,"zh-Hant"));exportAnnualCSV(exportRows,adminAttendanceYear);showToast("已匯出 "+adminAttendanceYear+" 年 CSV 檔案");};}
   refreshIcons();
 }
 
@@ -7198,7 +7209,7 @@ window.addEventListener("unhandledrejection",function(e){showRuntimeError("Promi
   <footer class="system-footer border-top" aria-label="系統資訊">
     <div class="container-fluid px-3">
       <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-1">
-        <div class="version">系統版本 V2.6.5</div>
+        <div class="version">系統版本 V2.7</div>
         <div class="maker">製作者：小樂</div>
       </div>
     </div>
