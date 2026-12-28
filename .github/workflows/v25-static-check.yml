@@ -180,19 +180,18 @@ jobs:
               "management function cards retain compact mobile height"
           )
 
-          # Activity-management card action buttons must remain compact and responsive.
+          # Current activity cards use a collapsible two-column action panel.
           require(
-              re.search(r"\.activity-admin-card > \.admin-actions,\s*\.activity-admin-card > \.admin-actions\.is-expanded,\s*\.activity-admin-card > \.admin-actions\.is-collapsed\s*\{[^}]*display:\s*grid !important;[^}]*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\) !important;", css, re.S) is not None,
-              "activity card actions retain a four-column grid"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions\.is-expanded\s*\{[^}]*display:grid;[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)", css, re.S) is not None,
+              "activity card expanded actions retain a two-column grid"
           )
           require(
-              "@media (max-width: 420px)" in css
-              and re.search(r"\.activity-admin-card > \.admin-actions > button\s*\{[^}]*min-height:\s*44px !important;[^}]*font-size:\s*9px !important;", css, re.S) is not None,
-              "activity card action buttons retain compact sizing on narrow phones"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions-toggle\s*\{[^}]*display:flex;", css, re.S) is not None,
+              "activity card action toggle remains visible"
           )
           require(
-              ".activity-admin-card > .admin-actions-toggle" in css and "display: none !important" in css,
-              "legacy activity-card action toggle remains hidden"
+              re.search(r"#app\.admin-home-view \.activity-admin-card \.admin-actions button\s*\{[^}]*min-height:58px;[^}]*font-size:12px;", css, re.S) is not None,
+              "activity card action buttons retain accessible touch sizing"
           )
 
           # Icon containers also need stable dimensions; equal SVG sizes alone can still look inconsistent if their holders differ unexpectedly.
