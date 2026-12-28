@@ -4790,6 +4790,7 @@ function allKnownNames(){
   return Array.from(set).sort((a,b)=> a.localeCompare(b,'zh-Hant'));
 }
 
+// 年度報表可查歷史年份；不搬移、不刪除活動或報名原始資料。
 function activitiesThisYear(year = new Date().getFullYear()){
   const y = Number(year);
   const now = Date.now();
