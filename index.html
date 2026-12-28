@@ -2580,6 +2580,67 @@ button.secondary,.manual-return-discard,
 .icon-btn.danger,.admin-actions button.danger,
 .officer-actions button.danger,.danger-btn{color:#a92f32 !important;}
 
+/* V2.7：年度橫向滑動選擇器（D 方案）；僅調整管理端年度報表介面。 */
+.attendance-year-wrap{
+  margin:0 0 12px;
+  padding:12px 12px 9px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:18px;
+}
+.attendance-year-label{
+  margin:0 0 9px 2px;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:800;
+}
+.attendance-year-strip{
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:1px 1px 5px;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.attendance-year-option{
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-width:82px;
+  min-height:42px;
+  padding:7px 13px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-2);
+  color:var(--ink);
+  font-size:14px;
+  font-weight:850;
+  line-height:1.2;
+  white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.attendance-year-option.active{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+}
+.attendance-year-option small{
+  font-size:10px;
+  font-weight:750;
+  opacity:.8;
+}
+@media(max-width:520px){
+  .attendance-year-wrap{padding:11px 10px 8px;border-radius:16px;}
+  .attendance-year-strip{gap:7px;}
+  .attendance-year-option{min-width:76px;min-height:42px;padding:7px 11px;}
+}
+
 /* CSS 區塊 K：待開放活動灰化與年度出席率名單呈現 */
 /* 本區只處理狀態卡片與名單視覺；不修改活動開放／關閉邏輯。 */
 /* V2.5 修正：管理端尚未開放活動也要灰化，避免被管理首頁卡片底色覆寫。 */
@@ -6053,7 +6114,7 @@ function renderAdmin(el){
     const reportYearActs=activitiesThisYear(reportYear);
     const reportRows=names.map(n=>({name:n,...annualStats(n,reportYear)})).sort((a,b)=>b.rate-a.rate||a.name.localeCompare(b.name,"zh-Hant"));
     const reportYears=[...new Set([new Date().getFullYear(),...state.activities.map(a=>Number(activityDateKey(a.date).slice(0,4))).filter(y=>Number.isInteger(y)&&y>=2000)])].sort((a,b)=>b-a);
-    const yearOptions=reportYears.map(y=>"<option value=\""+y+"\" "+(y===reportYear?"selected":"")+">"+y+" 年</option>").join("");
+    const yearOptions=reportYears.map(y=>`<button type="button" class="attendance-year-option${y===reportYear?" active":""}" data-attendance-year="${y}" aria-pressed="${y===reportYear?"true":"false"}"><span>${y}</span>${y===new Date().getFullYear()?'<small>今年</small>':""}</button>`).join("");
     const now=new Date();
     const month=now.getMonth();
     const recentStart=new Date(now.getFullYear(),Math.max(0,month-2),1);
@@ -6088,7 +6149,7 @@ function renderAdmin(el){
         <div class="rate-detail">${r.attended} / ${r.total} 場</div>
       </button>`;
     };
-    content=`<h1 class="page-title">年度出席率</h1><p class="page-subtitle">${reportYear} 年共 ${reportYearActs.length} 場活動，歷史資料完整保留。</p><div class="form-block" style="margin-bottom:12px"><label class="field-label" for="attendance-year-select">查詢年度</label><select id="attendance-year-select">${yearOptions}</select></div>${reportRows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 ${reportYear} 年出席率 CSV</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${reportRows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`:`<div class="block"><div class="empty">${reportYear} 年還沒有任何報名紀錄</div></div>`}`;
+    content=`<h1 class="page-title">年度出席率</h1><p class="page-subtitle">${reportYear} 年共 ${reportYearActs.length} 場活動，歷史資料完整保留。</p><div class="attendance-year-wrap"><div class="attendance-year-label">選擇年度</div><div class="attendance-year-strip" role="group" aria-label="選擇查詢年度">${yearOptions}</div></div>${reportRows.length?`<button class="secondary" id="export-csv-btn" style="width:100%;margin-bottom:12px"><i data-lucide="download"></i>匯出 ${reportYear} 年出席率 CSV</button><div class="row row-cols-2 row-cols-md-4 g-2 rate-list rate-list-bootstrap">${reportRows.map(r=>`<div class="col">${ring(r)}</div>`).join("")}</div>`:`<div class="block"><div class="empty">${reportYear} 年還沒有任何報名紀錄</div></div>`}`;
   }
   if(adminPage==="attendance-person"){
     const name=String(window.__adminAttendancePersonName||"");
@@ -6115,8 +6176,11 @@ function renderAdmin(el){
   // 年度出席率前三名改為同時列出，移除輪播計時器，避免重繪／動畫狀態造成名單漏顯。
   if(window.__topAttendanceCarouselTimer){clearInterval(window.__topAttendanceCarouselTimer);window.__topAttendanceCarouselTimer=null;}
   if(adminPage==="attendance"){
-    const yearSelect=document.getElementById("attendance-year-select");
-    if(yearSelect)yearSelect.onchange=()=>{adminAttendanceYear=Number(yearSelect.value)||new Date().getFullYear();renderAdmin(el);};
+    const yearButtons=el.querySelectorAll("[data-attendance-year]");
+    yearButtons.forEach(button=>{button.onclick=()=>{adminAttendanceYear=Number(button.getAttribute("data-attendance-year"))||new Date().getFullYear();renderAdmin(el);};});
+    const yearStrip=el.querySelector(".attendance-year-strip");
+    const activeYearButton=el.querySelector(".attendance-year-option.active");
+    if(yearStrip&&activeYearButton)yearStrip.scrollLeft=Math.max(0,activeYearButton.offsetLeft-(yearStrip.clientWidth-activeYearButton.offsetWidth)/2);
     el.querySelectorAll("[data-attendance-person]").forEach(card=>{card.onclick=()=>{window.__adminAttendancePersonName=card.getAttribute("data-attendance-person")||"";adminPage="attendance-person";render();};});
   }
   const adminBack=document.getElementById("admin-back-home");if(adminBack)adminBack.onclick=()=>{activeTab="register";openEventId=null;adminPage="home";render();};
